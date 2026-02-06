@@ -4,7 +4,7 @@ import path from 'path';
 import { Repo } from "@sourcebot/db";
 import { getTokenFromConfig } from "@sourcebot/shared";
 import * as Sentry from "@sentry/node";
-import { GithubConnectionConfig, GitlabConnectionConfig, GiteaConnectionConfig, BitbucketConnectionConfig, AzureDevOpsConnectionConfig } from '@sourcebot/schemas/v3/connection.type';
+import { GithubConnectionConfig, GitlabConnectionConfig, GiteaConnectionConfig, BitbucketConnectionConfig, AzureDevOpsConnectionConfig, GerritConnectionConfig } from '@sourcebot/schemas/v3/connection.type';
 import { GithubAppManager } from "./ee/githubAppManager.js";
 import { hasEntitlement } from "@sourcebot/shared";
 import { REPOS_CACHE_DIR } from "./constants.js";
@@ -209,6 +209,22 @@ export const getAuthCredentialsForRepo = async (repo: RepoWithConnections, logge
                             }
                         ),
                     }
+                }
+            }
+        } else if (connection.connectionType === 'gerrit') {
+            const config = connection.config as unknown as GerritConnectionConfig;
+            if (config.password && config.username) {
+                const password = await getTokenFromConfig(config.password);
+                return {
+                    hostUrl: config.url,
+                    token: password,
+                    cloneUrlWithToken: createGitCloneUrlWithToken(
+                        repo.cloneUrl,
+                        {
+                            username: config.username,
+                            password
+                        }
+                    ),
                 }
             }
         }

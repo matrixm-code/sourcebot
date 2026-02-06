@@ -1,8 +1,13 @@
 import { GerritConnectionConfig } from "@sourcebot/schemas/v3/index.type";
-import { createLogger } from '@sourcebot/shared';
+import { createLogger, getTokenFromConfig } from '@sourcebot/shared';
 import fetch from 'cross-fetch';
 import micromatch from "micromatch";
 import { fetchWithRetry, measure } from './utils.js';
+
+type GerritAuthCredentials = {
+   username: string;
+   password: string;
+} | undefined;
 
 // https://gerrit-review.googlesource.com/Documentation/rest-api.html
 interface GerritProjects {
@@ -35,8 +40,20 @@ const logger = createLogger('gerrit');
 export const getGerritReposFromConfig = async (config: GerritConnectionConfig): Promise<GerritProject[]> => {
    const url = config.url.endsWith('/') ? config.url : `${config.url}/`;
 
+   // Resolve authentication credentials if provided
+   const credentials: GerritAuthCredentials = config.password && config.username
+      ? {
+         username: config.username,
+         password: await getTokenFromConfig(config.password),
+      }
+      : undefined;
+
+   if (credentials) {
+      logger.debug(`Using HTTP Basic authentication for Gerrit at ${url}`);
+   }
+
    let { durationMs, data: projects } = await measure(async () => {
-      const fetchFn = () => fetchAllProjects(url);
+      const fetchFn = () => fetchAllProjects(url, credentials);
       return fetchWithRetry(fetchFn, `projects from ${url}`, logger);
    });
 
@@ -61,18 +78,25 @@ export const getGerritReposFromConfig = async (config: GerritConnectionConfig): 
    return projects;
 };
 
-const fetchAllProjects = async (url: string): Promise<GerritProject[]> => {
+const fetchAllProjects = async (url: string, credentials?: GerritAuthCredentials): Promise<GerritProject[]> => {
    const projectsEndpoint = `${url}projects/`;
    let allProjects: GerritProject[] = [];
    let start = 0; // Start offset for pagination
    let hasMoreProjects = true;
+
+   // Build request headers with optional authentication
+   const headers: Record<string, string> = {};
+   if (credentials) {
+      const basicAuth = Buffer.from(`${credentials.username}:${credentials.password}`).toString('base64');
+      headers['Authorization'] = `Basic ${basicAuth}`;
+   }
 
    while (hasMoreProjects) {
       const endpointWithParams = `${projectsEndpoint}?S=${start}`;
       logger.debug(`Fetching projects from Gerrit at ${endpointWithParams}`);
 
       let response: Response;
-      response = await fetch(endpointWithParams);
+      response = await fetch(endpointWithParams, { headers });
       if (!response.ok) {
          throw new Error(`Failed to fetch projects from Gerrit at ${endpointWithParams} with status ${response.status}`);
       }

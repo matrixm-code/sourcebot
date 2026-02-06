@@ -6,15 +6,13 @@ icon: crow
 
 import GerritSchema from '/snippets/schemas/v3/gerrit.schema.mdx'
 
-<Note>Authenticating with Gerrit is currently not supported. If you need this capability, please raise a [feature request](https://github.com/sourcebot-dev/sourcebot/issues/new?template=feature_request.md).</Note>
-
-Sourcebot can sync code from self-hosted gerrit instances.
+Sourcebot can sync code from self-hosted Gerrit instances, including those that require authentication.
 
 If you're not familiar with Sourcebot [connections](/docs/connections/overview), please read that overview first.
 
 ## Connecting to a Gerrit instance
 
-To connect to a gerrit instance, provide the `url` property to your config:
+To connect to a Gerrit instance, provide the `url` property to your config:
 
 ```json
 {
@@ -24,9 +22,52 @@ To connect to a gerrit instance, provide the `url` property to your config:
 }
 ```
 
+## Authentication
+
+If your Gerrit instance requires authentication, you can provide HTTP Basic Auth credentials using the `username` and `password` fields.
+
+<Note>
+Gerrit recommends using HTTP passwords instead of your account password. You can generate an HTTP password in Gerrit under **Settings > HTTP Credentials**.
+</Note>
+
+```json
+{
+    "type": "gerrit",
+    "url": "https://gerrit.example.com",
+    "username": "your-username",
+    "password": {
+        "env": "GERRIT_HTTP_PASSWORD"
+    },
+    "projects": ["**"]
+}
+```
+
+The `password` field supports two methods for providing credentials securely:
+
+1. **Environment variable** (recommended):
+```json
+"password": { "env": "GERRIT_HTTP_PASSWORD" }
+```
+
+2. **Google Cloud Secret Manager**:
+```json
+"password": { "googleCloudSecret": "projects/my-project/secrets/gerrit-password/versions/latest" }
+```
+
 ## Examples
 
 <AccordionGroup>
+    <Accordion title="Sync all projects with authentication">
+        ```json
+        {
+            "type": "gerrit",
+            "url": "https://gerrit.example.com",
+            "username": "your-username",
+            "password": { "env": "GERRIT_HTTP_PASSWORD" },
+            "projects": ["**"]
+        }
+        ```
+    </Accordion>
     <Accordion title="Sync projects by glob pattern">
         ```json
         {

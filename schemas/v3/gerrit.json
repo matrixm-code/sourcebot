@@ -16,6 +16,14 @@
             ],
             "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$"
         },
+        "username": {
+            "type": "string",
+            "description": "The username for HTTP Basic authentication. Required if your Gerrit instance requires authentication."
+        },
+        "password": {
+            "$ref": "./shared.json#/definitions/Token",
+            "description": "The password or HTTP token for authentication. Gerrit recommends using HTTP passwords generated in Settings > HTTP Credentials."
+        },
         "projects": {
             "type": "array",
             "items": {

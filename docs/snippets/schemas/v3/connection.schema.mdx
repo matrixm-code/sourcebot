@@ -587,6 +587,41 @@
           ],
           "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$"
         },
+        "username": {
+          "type": "string",
+          "description": "The username for HTTP Basic authentication. Required if your Gerrit instance requires authentication."
+        },
+        "password": {
+          "description": "The password or HTTP token for authentication. Gerrit recommends using HTTP passwords generated in Settings > HTTP Credentials.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "env": {
+                  "type": "string",
+                  "description": "The name of the environment variable that contains the token."
+                }
+              },
+              "required": [
+                "env"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "googleCloudSecret": {
+                  "type": "string",
+                  "description": "The resource name of a Google Cloud secret. Must be in the format `projects/<project-id>/secrets/<secret-name>/versions/<version-id>`. See https://cloud.google.com/secret-manager/docs/creating-and-accessing-secrets"
+                }
+              },
+              "required": [
+                "googleCloudSecret"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
         "projects": {
           "type": "array",
           "items": {

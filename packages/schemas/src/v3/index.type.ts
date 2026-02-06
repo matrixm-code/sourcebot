@@ -430,6 +430,26 @@ export interface GerritConnectionConfig {
    */
   url: string;
   /**
+   * The username for HTTP Basic authentication. Required if your Gerrit instance requires authentication.
+   */
+  username?: string;
+  /**
+   * The password or HTTP token for authentication. Gerrit recommends using HTTP passwords generated in Settings > HTTP Credentials.
+   */
+  password?:
+    | {
+        /**
+         * The name of the environment variable that contains the token.
+         */
+        env: string;
+      }
+    | {
+        /**
+         * The resource name of a Google Cloud secret. Must be in the format `projects/<project-id>/secrets/<secret-name>/versions/<version-id>`. See https://cloud.google.com/secret-manager/docs/creating-and-accessing-secrets
+         */
+        googleCloudSecret: string;
+      };
+  /**
    * List of specific projects to sync. If not specified, all projects will be synced. Glob patterns are supported
    */
   projects?: string[];
